@@ -1,0 +1,57 @@
+name: Build and push Airflow image to ECR
+run-name: >-
+  Airflow image deployment triggered on ${{ github.event_name }} by @${{ github.actor }}
+
+on:
+  push:
+    branches:
+      - master
+      - staging
+    paths:
+      - "Dockerfile"
+      - "requirements.txt"
+      - "airflow/dags/**"
+      - "airflow/plugins/**"
+      - ".github/workflows/ecr_deploy.yaml"
+
+permissions:
+  id-token: write
+
+jobs:
+  build-and-push:
+    name: Build and push Airflow image
+    runs-on: ubuntu-slim
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.AIRFLOW_ECR_REPOSITORY }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions-Airflow-${{ github.run_id }}
+          mask-aws-account-id: true
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
