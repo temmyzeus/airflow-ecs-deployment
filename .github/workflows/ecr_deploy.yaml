@@ -13,6 +13,7 @@ on:
       - "airflow/dags/**"
       - "airflow/plugins/**"
       - ".github/workflows/ecr_deploy.yaml"
+  workflow_dispatch:
 
 permissions:
   id-token: write
