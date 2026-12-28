@@ -22,7 +22,7 @@ jobs:
   build-and-push:
     name: Build and push Airflow image
     runs-on: ubuntu-slim
-    environment: PRODUCTION
+    # environment: PRODUCTION
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
