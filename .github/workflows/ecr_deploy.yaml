@@ -29,6 +29,19 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: print-github-ref
+        run: |
+          echo ${{ github.ref }}
+          echo ${{ github.ref_name }}
+          echo ${{ github.ref_protected }}
+
+      - name: peek-oidc-decoding
+        run: |
+          curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" |
+          jq -r .value | cut -d. -f2 | tr '_-' '/+' |
+          jq -R '@base64d | fromjson'
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
